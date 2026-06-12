@@ -3,6 +3,7 @@ package org.example.quotes.api;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
 import org.example.quotes.util.JsonUtil;
+import org.example.quotes.util.PathUtil;
 
 import java.time.Instant;
 import java.util.Map;
@@ -16,7 +17,7 @@ public class HealthController {
     }
 
     public void register(Javalin app, String basePath) {
-        String root = basePath.endsWith("/") ? basePath.substring(0, basePath.length() - 1) : basePath;
+        String root = PathUtil.normalizeBase(basePath);
         app.get(root + "/health", this::health);
         app.get(root + "/ready", this::ready);
     }

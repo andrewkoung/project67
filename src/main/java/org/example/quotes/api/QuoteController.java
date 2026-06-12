@@ -5,6 +5,7 @@ import io.javalin.http.Context;
 import org.example.quotes.core.Quote;
 import org.example.quotes.core.QuoteService;
 import org.example.quotes.util.JsonUtil;
+import org.example.quotes.util.PathUtil;
 
 import java.util.HashMap;
 import java.util.List;
@@ -19,7 +20,7 @@ public class QuoteController {
     }
 
     public void register(Javalin app, String basePath) {
-        String root = basePath.endsWith("/") ? basePath.substring(0, basePath.length() - 1) : basePath;
+        String root = PathUtil.normalizeBase(basePath);
         String api = root + "/api/v1/quotes";
 
         app.get(api, this::list);

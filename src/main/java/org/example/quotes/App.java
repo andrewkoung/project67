@@ -17,7 +17,9 @@ import org.example.quotes.api.QuoteController;
 import org.example.quotes.config.AppConfig;
 import org.example.quotes.core.QuoteRepository;
 import org.example.quotes.core.QuoteService;
+import org.example.quotes.util.CloseableUtil;
 import org.example.quotes.util.JsonUtil;
+import org.example.quotes.util.PathUtil;
 import org.slf4j.LoggerFactory;
 
 import java.util.Map;
@@ -78,7 +80,7 @@ public class App {
 
         // Metrics endpoint
         if (cfg.isPrometheusEnabled()) {
-            String base = cfg.getContextPath().endsWith("/") ? cfg.getContextPath().substring(0, cfg.getContextPath().length() - 1) : cfg.getContextPath();
+            String base = PathUtil.normalizeBase(cfg.getContextPath());
             app.get(base + "/metrics", ctx -> {
                 ctx.contentType("text/plain; version=0.0.4; charset=utf-8");
                 ctx.result(prometheus.scrape());
@@ -90,20 +92,9 @@ public class App {
 
         // Graceful shutdown hook
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            try {
-                if (metricsHandle != null) {
-                    metricsHandle.close();
-                }
-            } catch (Exception ignored) {
-            }
-            try {
-                prometheus.close();
-            } catch (Exception ignored) {
-            }
-            try {
-                app.stop();
-            } catch (Exception ignored) {
-            }
+            CloseableUtil.closeSilently(metricsHandle);
+            CloseableUtil.closeSilently(prometheus::close);
+            CloseableUtil.closeSilently(app::stop);
         }));
     }
 
@@ -121,36 +112,11 @@ public class App {
         up.bindTo(registry);
 
         return () -> {
-            if (up instanceof AutoCloseable ac) {
-                try {
-                    ac.close();
-                } catch (Exception ignored) {
-                }
-            }
-            if (cpu instanceof AutoCloseable ac) {
-                try {
-                    ac.close();
-                } catch (Exception ignored) {
-                }
-            }
-            if (gc instanceof AutoCloseable ac) {
-                try {
-                    ac.close();
-                } catch (Exception ignored) {
-                }
-            }
-            if (mem instanceof AutoCloseable ac) {
-                try {
-                    ac.close();
-                } catch (Exception ignored) {
-                }
-            }
-            if (cl instanceof AutoCloseable ac) {
-                try {
-                    ac.close();
-                } catch (Exception ignored) {
-                }
-            }
+            CloseableUtil.closeIfCloseable(up);
+            CloseableUtil.closeIfCloseable(cpu);
+            CloseableUtil.closeIfCloseable(gc);
+            CloseableUtil.closeIfCloseable(mem);
+            CloseableUtil.closeIfCloseable(cl);
         };
     }
 

@@ -32,39 +32,32 @@ public class JsonUtil {
     }
 
     public static void ok(Context ctx, Object body) {
-        ctx.status(200);
-        ctx.contentType("application/json");
-        ctx.result(toJson(body));
+        respond(ctx, 200, body);
     }
 
     public static void created(Context ctx, Object body) {
-        ctx.status(201);
-        ctx.contentType("application/json");
-        ctx.result(toJson(body));
+        respond(ctx, 201, body);
     }
 
     public static void notFound(Context ctx, Object body) {
-        ctx.status(404);
-        ctx.contentType("application/json");
-        ctx.result(toJson(body));
+        respond(ctx, 404, body);
     }
 
     public static void badRequest(Context ctx, Object body) {
-        ctx.status(400);
-        ctx.contentType("application/json");
-        ctx.result(toJson(body));
+        respond(ctx, 400, body);
     }
 
     public static void serviceUnavailable(Context ctx, Object body) {
-        ctx.status(503);
-        ctx.contentType("application/json");
-        ctx.result(toJson(body));
+        respond(ctx, 503, body);
     }
 
     public static void error(Context ctx, int status, String message) {
-        Map<String, Object> resp = Map.of("error", message);
+        respond(ctx, status, Map.of("error", message));
+    }
+
+    private static void respond(Context ctx, int status, Object body) {
         ctx.status(status);
         ctx.contentType("application/json");
-        ctx.result(toJson(resp));
+        ctx.result(toJson(body));
     }
 }

@@ -23,7 +23,7 @@ public class JsonUtil {
         try {
             return MAPPER.readValue(json, type);
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw new IllegalArgumentException("Invalid JSON request body: " + e.getMessage(), e);
         }
     }
 

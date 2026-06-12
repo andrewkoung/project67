@@ -69,6 +69,7 @@ public class App {
             JsonUtil.notFound(ctx, Map.of("error", e.getMessage()));
         });
         app.exception(Exception.class, (e, ctx) -> {
+            LoggerFactory.getLogger(App.class).error("Unhandled exception on {} {}", ctx.method(), ctx.path(), e);
             JsonUtil.error(ctx, HttpStatus.INTERNAL_SERVER_ERROR.getCode(), "internal_error");
         });
 
@@ -89,20 +90,24 @@ public class App {
         app.start(cfg.getPort());
 
         // Graceful shutdown hook
+        var shutdownLog = LoggerFactory.getLogger("shutdown");
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             try {
                 if (metricsHandle != null) {
                     metricsHandle.close();
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                shutdownLog.warn("Error closing metrics bindings", e);
             }
             try {
                 prometheus.close();
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                shutdownLog.warn("Error closing Prometheus registry", e);
             }
             try {
                 app.stop();
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                shutdownLog.warn("Error stopping Javalin", e);
             }
         }));
     }
@@ -120,35 +125,41 @@ public class App {
         cpu.bindTo(registry);
         up.bindTo(registry);
 
+        var metricsLog = LoggerFactory.getLogger("metrics");
         return () -> {
             if (up instanceof AutoCloseable ac) {
                 try {
                     ac.close();
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    metricsLog.warn("Error closing UptimeMetrics", e);
                 }
             }
             if (cpu instanceof AutoCloseable ac) {
                 try {
                     ac.close();
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    metricsLog.warn("Error closing ProcessorMetrics", e);
                 }
             }
             if (gc instanceof AutoCloseable ac) {
                 try {
                     ac.close();
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    metricsLog.warn("Error closing JvmGcMetrics", e);
                 }
             }
             if (mem instanceof AutoCloseable ac) {
                 try {
                     ac.close();
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    metricsLog.warn("Error closing JvmMemoryMetrics", e);
                 }
             }
             if (cl instanceof AutoCloseable ac) {
                 try {
                     ac.close();
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    metricsLog.warn("Error closing ClassLoaderMetrics", e);
                 }
             }
         };

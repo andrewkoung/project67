@@ -34,12 +34,21 @@ public class QuoteService {
                 new NoSuchElementException("No quotes available"));
     }
 
+    private static final int MAX_TEXT_LENGTH = 1000;
+    private static final int MAX_AUTHOR_LENGTH = 200;
+
     public Quote create(String text, String author) {
         if (text == null || text.isBlank()) {
             throw new IllegalArgumentException("text is required");
         }
+        if (text.trim().length() > MAX_TEXT_LENGTH) {
+            throw new IllegalArgumentException("text must not exceed " + MAX_TEXT_LENGTH + " characters");
+        }
         if (author == null || author.isBlank()) {
             author = "Unknown";
+        }
+        if (author.trim().length() > MAX_AUTHOR_LENGTH) {
+            throw new IllegalArgumentException("author must not exceed " + MAX_AUTHOR_LENGTH + " characters");
         }
         return repo.add(new Quote(0, text.trim(), author.trim()));
     }

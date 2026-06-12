@@ -65,6 +65,10 @@ Docker:
 - ENABLE_PROMETHEUS (default: true)
 - STARTUP_READY_DELAY_MS (default: 0) - simulates startup delay for readiness
 - QUOTES_SEED_FILE (optional) - path to a JSON file with an array of { "text": "...", "author": "..." }
+- APP_API_KEY (optional) - when set, POST/DELETE/PUT/PATCH requests require an `X-API-Key` header matching this value
+- APP_METRICS_TOKEN (optional) - when set, the /metrics endpoint requires `Authorization: Bearer <token>`
+- APP_CORS_ORIGINS (optional) - comma-separated list of allowed origins for CORS (e.g. `https://example.com,https://app.example.com`). Omit to disallow cross-origin requests.
+- APP_MAX_REQUEST_SIZE (default: 1048576) - maximum request body size in bytes (default 1 MB)
 
 ## Endpoints
 

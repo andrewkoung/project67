@@ -3,6 +3,7 @@ package org.example.quotes;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import io.javalin.Javalin;
+import io.javalin.http.HttpResponseException;
 import io.javalin.http.HttpStatus;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.binder.jvm.ClassLoaderMetrics;
@@ -20,6 +21,7 @@ import org.example.quotes.core.QuoteService;
 import org.example.quotes.util.JsonUtil;
 import org.slf4j.LoggerFactory;
 
+import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 
@@ -50,7 +52,17 @@ public class App {
         Javalin app = Javalin.create(conf -> {
             conf.showJavalinBanner = false;
             conf.http.defaultContentType = "application/json";
-            // If you wish to configure CORS, place it here; keeping default for simplicity
+            conf.http.maxRequestSize = cfg.getMaxRequestSize();
+
+            String origins = cfg.getCorsOrigins();
+            if (origins != null && !origins.isBlank()) {
+                conf.plugins.enableCors(cors -> cors.add(rule -> {
+                    List<String> allowed = List.of(origins.split(","));
+                    for (String origin : allowed) {
+                        rule.allowHost(origin.trim());
+                    }
+                }));
+            }
         });
 
         // Basic access logging
@@ -60,6 +72,20 @@ public class App {
             int status = ctx.status().getCode();
             LoggerFactory.getLogger("http").info("{} {} -> {}", method, path, status);
         });
+
+        // API-key guard for write endpoints
+        String apiKey = cfg.getApiKey();
+        if (apiKey != null && !apiKey.isBlank()) {
+            app.before(ctx -> {
+                String method = ctx.method().name();
+                if ("POST".equals(method) || "DELETE".equals(method) || "PUT".equals(method) || "PATCH".equals(method)) {
+                    String provided = ctx.header("X-API-Key");
+                    if (!apiKey.equals(provided)) {
+                        throw new HttpResponseException(401, "missing or invalid API key", Map.of());
+                    }
+                }
+            });
+        }
 
         // Global exception handling
         app.exception(IllegalArgumentException.class, (e, ctx) -> {
@@ -76,10 +102,18 @@ public class App {
         new QuoteController(service).register(app, cfg.getContextPath());
         new HealthController(cfg.getReadinessDelayMs()).register(app, cfg.getContextPath());
 
-        // Metrics endpoint
+        // Metrics endpoint (optionally gated by APP_METRICS_TOKEN)
         if (cfg.isPrometheusEnabled()) {
             String base = cfg.getContextPath().endsWith("/") ? cfg.getContextPath().substring(0, cfg.getContextPath().length() - 1) : cfg.getContextPath();
+            String metricsToken = cfg.getMetricsToken();
             app.get(base + "/metrics", ctx -> {
+                if (metricsToken != null && !metricsToken.isBlank()) {
+                    String bearer = ctx.header("Authorization");
+                    if (bearer == null || !bearer.equals("Bearer " + metricsToken)) {
+                        JsonUtil.error(ctx, 401, "unauthorized");
+                        return;
+                    }
+                }
                 ctx.contentType("text/plain; version=0.0.4; charset=utf-8");
                 ctx.result(prometheus.scrape());
             });

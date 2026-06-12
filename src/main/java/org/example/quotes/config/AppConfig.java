@@ -1,9 +1,13 @@
 package org.example.quotes.config;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.Optional;
 
 public class AppConfig {
 
+    private static final Logger log = LoggerFactory.getLogger(AppConfig.class);
     private final int port;
     private final String contextPath;
     private final boolean prometheusEnabled;
@@ -50,17 +54,21 @@ public class AppConfig {
     }
 
     private static int getIntEnv(String key, int def) {
+        String raw = getEnv(key, String.valueOf(def));
         try {
-            return Integer.parseInt(getEnv(key, String.valueOf(def)));
-        } catch (Exception e) {
+            return Integer.parseInt(raw);
+        } catch (NumberFormatException e) {
+            log.warn("Invalid integer for config '{}': '{}', using default {}", key, raw, def);
             return def;
         }
     }
 
     private static long getLongEnv(String key, long def) {
+        String raw = getEnv(key, String.valueOf(def));
         try {
-            return Long.parseLong(getEnv(key, String.valueOf(def)));
-        } catch (Exception e) {
+            return Long.parseLong(raw);
+        } catch (NumberFormatException e) {
+            log.warn("Invalid long for config '{}': '{}', using default {}", key, raw, def);
             return def;
         }
     }

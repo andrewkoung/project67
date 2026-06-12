@@ -47,7 +47,7 @@ public class QuoteController {
     }
 
     private void getById(Context ctx) {
-        long id = Long.parseLong(ctx.pathParam("id"));
+        long id = parseIdParam(ctx.pathParam("id"));
         Quote q = service.get(id);
         JsonUtil.ok(ctx, q);
     }
@@ -59,16 +59,25 @@ public class QuoteController {
     }
 
     private void deleteById(Context ctx) {
-        long id = Long.parseLong(ctx.pathParam("id"));
+        long id = parseIdParam(ctx.pathParam("id"));
         service.delete(id);
         ctx.status(204);
     }
 
     private int parseInt(String s, int def) {
+        if (s == null) return def;
         try {
-            return s == null ? def : Integer.parseInt(s);
-        } catch (Exception e) {
-            return def;
+            return Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Invalid integer parameter: '" + s + "'");
+        }
+    }
+
+    private long parseIdParam(String s) {
+        try {
+            return Long.parseLong(s);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Invalid quote id: '" + s + "'");
         }
     }
 

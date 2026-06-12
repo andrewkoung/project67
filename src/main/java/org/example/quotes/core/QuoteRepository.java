@@ -3,6 +3,9 @@ package org.example.quotes.core;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.io.File;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -16,6 +19,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 public class QuoteRepository {
 
+    private static final Logger log = LoggerFactory.getLogger(QuoteRepository.class);
     private final ConcurrentHashMap<Long, Quote> store = new ConcurrentHashMap<>();
     private final AtomicLong idSeq = new AtomicLong(1);
 
@@ -47,8 +51,8 @@ public class QuoteRepository {
             for (Quote q : items) {
                 add(new Quote(0, q.getText(), q.getAuthor()));
             }
-        } catch (Exception ignored) {
-            // Best-effort seeding; ignore errors to keep app running
+        } catch (Exception e) {
+            log.warn("Failed to seed quotes from file '{}': {}", path, e.getMessage(), e);
         }
     }
 
